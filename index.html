@@ -646,10 +646,11 @@
           </video>
         </div>
 
-        <!-- Columna derecha: portada (full height) -->
+        <!-- Columna derecha -->
         <div class="relative overflow-hidden h-[400px] md:h-auto">
           <img src="./assets/ladode.jpg" alt="La Chepita"
-               class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+               class="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
+               style="object-position: 50% 40%;"
                loading="lazy" decoding="async">
         </div>
 
@@ -1412,11 +1413,14 @@
     })();
 
     // ── Supabase ──────────────────────────────────────────────
-    const { createClient } = supabase;
-    const db = createClient(
-      'https://jbbxhuhgjoklgdkvebpe.supabase.co',
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpiYnhodWhnam9rbGdka3ZlYnBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMTk0MTgsImV4cCI6MjA5NTU5NTQxOH0.6BVl9C-nP96nISQZu9Z4iB7ntfYK3B5VEvnitY8WZWw'
-    );
+    let db = null;
+    try {
+      const { createClient } = supabase;
+      db = createClient(
+        'https://jbbxhuhgjoklgdkvebpe.supabase.co',
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpiYnhodWhnam9rbGdka3ZlYnBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMTk0MTgsImV4cCI6MjA5NTU5NTQxOH0.6BVl9C-nP96nISQZu9Z4iB7ntfYK3B5VEvnitY8WZWw'
+      );
+    } catch(e) { db = null; }
 
     // ── Catalog Definition (datos semilla — migrados al administrador en admin.html) ──
     const SEED_PRODUCTS = [
@@ -1573,6 +1577,7 @@
     // Carga productos desde Supabase; mezcla con SEED para incluir productos locales
     async function loadProducts() {
       try {
+        if (!db) throw new Error('no db');
         const { data, error } = await db
           .from('products')
           .select('*')
@@ -2351,38 +2356,53 @@
 
   function renderMobile(wrap, data) {
     wrap.style.cssText = '';
-    wrap.innerHTML = `
-      <div style="text-align:center;margin-bottom:22px;">
-        <div style="width:84px;height:84px;border-radius:50%;background:${data.color};
-          display:inline-flex;align-items:center;justify-content:center;font-size:40px;
-          box-shadow:0 6px 22px ${data.color}66;animation:recPulse 2.5s ease-in-out infinite;">
-          ${data.emoji}
-        </div>
-        <p style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.1em;
-          margin-top:8px;color:#1F242E;">${data.label.toUpperCase()}</p>
+
+    // Centro
+    const centerDiv = document.createElement('div');
+    centerDiv.style.cssText = 'text-align:center;margin-bottom:22px;';
+    centerDiv.innerHTML = `
+      <div style="width:84px;height:84px;border-radius:50%;background:${data.color};
+        display:inline-flex;align-items:center;justify-content:center;font-size:40px;
+        box-shadow:0 6px 22px ${data.color}66;animation:recPulse 2.5s ease-in-out infinite;">
+        ${data.emoji}
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;">
-        ${data.cuts.map((cut, i) => `
-          <div style="background:#fff;border:2.5px solid ${data.color};border-radius:14px;
-            padding:13px 11px;text-align:center;
-            box-shadow:0 3px 10px rgba(0,0,0,.07);
-            animation:recFadeUp .38s ease ${i * 0.08 + 0.1}s both;">
-            <p style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.05em;
-              line-height:1.2;color:#1F242E;">${cut.name}</p>
-            <p style="font-family:'Quattrocento Sans',sans-serif;font-size:.68rem;
-              color:#888682;margin-top:4px;line-height:1.3;">${cut.desc}</p>
-          </div>`).join('')}
-      </div>
-      <div style="text-align:center;">
-        <a href="https://wa.me/56954869712?text=${encodeURIComponent('Hola! Quiero consultar por cortes de La Chepita')}"
-           target="_blank"
-           style="display:inline-flex;align-items:center;gap:8px;background:#AE1E1E;color:#fff;
-             font-family:'Quattrocento Sans',sans-serif;font-weight:700;font-size:.875rem;
-             padding:13px 26px;border-radius:9999px;text-decoration:none;">
-          <span class="material-symbols-outlined" style="font-size:18px;">shopping_cart</span>
-          Pedir por WhatsApp
-        </a>
-      </div>`;
+      <p style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.1em;
+        margin-top:8px;color:#1F242E;">${data.label.toUpperCase()}</p>`;
+    wrap.appendChild(centerDiv);
+
+    // Grid de cortes con JS transition
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;';
+    data.cuts.forEach((cut, i) => {
+      const card = document.createElement('div');
+      card.style.cssText = `background:#fff;border:2.5px solid ${data.color};border-radius:14px;
+        padding:13px 11px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.07);
+        opacity:0;transform:translateY(14px);
+        transition:opacity .38s ease,transform .38s ease;`;
+      card.innerHTML = `
+        <p style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.05em;
+          line-height:1.2;color:#1F242E;">${cut.name}</p>
+        <p style="font-family:'Quattrocento Sans',sans-serif;font-size:.68rem;
+          color:#888682;margin-top:4px;line-height:1.3;">${cut.desc}</p>`;
+      grid.appendChild(card);
+      setTimeout(() => { card.style.opacity='1'; card.style.transform='translateY(0)'; }, i * 90 + 80);
+    });
+    wrap.appendChild(grid);
+
+    // Botón WhatsApp
+    const waDiv = document.createElement('div');
+    waDiv.style.cssText = 'text-align:center;opacity:0;transition:opacity .4s ease;';
+    waDiv.innerHTML = `
+      <a href="https://wa.me/56954869712?text=${encodeURIComponent('Hola! Quiero consultar por cortes de La Chepita')}"
+         target="_blank"
+         style="display:inline-flex;align-items:center;gap:8px;background:#AE1E1E;color:#fff;
+           font-family:'Quattrocento Sans',sans-serif;font-weight:700;font-size:.875rem;
+           padding:13px 26px;border-radius:9999px;text-decoration:none;">
+        <span class="material-symbols-outlined" style="font-size:18px;">shopping_cart</span>
+        Pedir por WhatsApp
+      </a>`;
+    wrap.appendChild(waDiv);
+    setTimeout(() => { waDiv.style.opacity = '1'; }, data.cuts.length * 90 + 250);
   }
   // ── Fin recomendador ────────────────────────────────────────────────────
 
