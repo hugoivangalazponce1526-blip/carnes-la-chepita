@@ -1,0 +1,42 @@
+# Lo que NO se copia al servidor web (ver Dockerfile: COPY . /usr/share/nginx/html)
+
+# Proyecto / notas internas
+.git
+.gitignore
+.dockerignore
+.DS_Store
+**/.DS_Store
+Dockerfile
+CLAUDE.md
+*.md
+chepita
+
+# Originales pesados: la página usa sus versiones livianas (.webp / galeria.mp4)
+assets/vacas dibujo.png
+assets/vacas dibujo 2.png
+assets/local final.png
+assets/local final .jpeg
+assets/portada2.jpeg
+assets/*.mov
+assets/0722.mp4
+assets/carnes-video.mp4
+assets/carnes-video-2.mp4
+assets/carnes-video-3.mp4
+assets/carnes-video-4.mp4
+assets/video final.mp4
+assets/video queda.mp4
+
+# Imágenes que ninguna página usa
+assets/IMG_2599.jpg
+assets/asado listo.jpg
+assets/carne aire.jpg
+assets/carne romero.jpg
+assets/carnes crudas.jpg
+assets/chepitaactual.JPG
+assets/cordillera.jpg
+assets/ladode.jpg
+assets/local byn.jpg
+assets/localbynf.jpg
+assets/mapa.jpg
+assets/mascotaofi.png
+assets/portada.jpg
