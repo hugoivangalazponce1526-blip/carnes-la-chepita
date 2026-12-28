@@ -596,7 +596,7 @@
               COMPRAR AHORA
             </a>
             <a class="brutalist-btn bg-transparent text-white font-display text-xl tracking-wider px-8 py-3 text-center rounded-full border border-white hover:bg-white hover:text-on-background hover:opacity-100" href="#zonas">
-              VER ZONAS DE DELIVERY
+              VER DESPACHO
             </a>
           </div>
 
@@ -881,8 +881,8 @@
     <section class="py-16 md:py-24 bg-surface-container border-y-2 border-on-background scroll-mt-20" id="zonas">
       <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop">
         <div class="text-center mb-16">
-          <span class="font-body text-xs text-primary font-bold uppercase tracking-widest block mb-2">// CURICÓ · MOLINA · LONTUÉ</span>
-          <h2 class="font-display text-4xl md:text-6xl uppercase tracking-tight">Zonas de Despacho</h2>
+          <span class="font-body text-xs text-primary font-bold uppercase tracking-widest block mb-2">// LONTUÉ Y ALREDEDORES</span>
+          <h2 class="font-display text-4xl md:text-6xl uppercase tracking-tight">Despacho a domicilio</h2>
           <div class="w-24 h-1.5 bg-primary mx-auto mt-2"></div>
         </div>
 
@@ -891,18 +891,18 @@
           <div class="brutalist-card bg-background p-8 flex flex-col justify-between">
             <div>
               <div class="flex flex-wrap items-start justify-between gap-2 mb-6">
-                <span class="font-display text-2xl md:text-3xl uppercase text-secondary tracking-wider">MOLINA &amp; LONTUÉ</span>
-                <span class="bg-secondary-light/10 text-secondary border border-secondary/20 px-3 py-1 rounded-full text-xs font-body font-semibold uppercase shrink-0">SECTOR LOCAL</span>
+                <span class="font-display text-2xl md:text-3xl uppercase text-primary tracking-wider">PIDE POR WHATSAPP</span>
+                <span class="bg-primary-light/10 text-primary border border-primary/20 px-3 py-1 rounded-full text-xs font-body font-semibold uppercase shrink-0">CON DESPACHO</span>
               </div>
               <p class="font-sans text-on-background/80 text-sm leading-relaxed mb-6">
-                Contamos con despacho en Molina, Lontué y sectores aledaños. También puedes coordinar tu retiro directo en nuestro local en Lontué.
+                Contamos con despacho en Lontué y sus alrededores. Escríbenos por WhatsApp y coordinamos tu pedido. También puedes retirar directo en nuestro local.
               </p>
               
               <!-- Contact Details -->
               <div class="space-y-3 font-sans text-sm mb-8">
                 <div class="flex items-center gap-2">
                   <span class="material-symbols-outlined text-secondary font-fill-1 text-[20px]">call</span>
-                  <span class="font-bold text-on-background">WhatsApp:</span>
+                  <span class="font-bold text-on-background">WhatsApp de despacho:</span>
                   <a href="https://wa.me/56938841626" target="_blank" rel="noopener" class="text-primary-light hover:underline font-body font-bold">+56 9 3884 1626</a>
                 </div>
                 <div class="flex items-center gap-2">
@@ -1132,7 +1132,7 @@
           <span class="font-display text-3xl tracking-tight text-white leading-none">CARNES LA CHEPITA</span>
         </div>
         <p class="text-white/70 font-sans text-sm leading-relaxed max-w-sm">
-          Llevamos más de 35 años sirviendo con orgullo cortes de calidad de la zona parrillera del Maule. Delivery a tu mesa en Molina, Lontué y Curicó.
+          Llevamos más de 35 años sirviendo con orgullo cortes de calidad de la zona parrillera del Maule. Despacho en Lontué y sus alrededores.
         </p>
         <div class="flex gap-3">
           <a href="https://instagram.com/carneslachepita" target="_blank" rel="noopener" class="brutalist-btn bg-white text-on-background w-10 h-10 rounded-full flex items-center justify-center hover:bg-secondary-light transition-colors shrink-0">
@@ -1153,7 +1153,7 @@
         <a href="#hero" class="text-white/70 hover:text-white transition-colors">Inicio</a>
         <a href="#productos" class="text-white/70 hover:text-white transition-colors">Ver Catálogo</a>
         <a href="#nosotros" class="text-white/70 hover:text-white transition-colors">Nuestra Historia</a>
-        <a href="#zonas" class="text-white/70 hover:text-white transition-colors">Zonas de Despacho</a>
+        <a href="#zonas" class="text-white/70 hover:text-white transition-colors">Despacho</a>
       </div>
 
       <!-- Schedule -->
@@ -1277,13 +1277,8 @@
               <input type="text" id="client-address" autocomplete="street-address" class="co-field" placeholder="Calle, número, departamento">
             </div>
             <div>
-              <label class="co-label" for="client-city">Comuna *</label>
-              <select id="client-city" class="co-field">
-                <option value="" disabled selected>Selecciona tu comuna...</option>
-                <option value="Curicó">Curicó</option>
-                <option value="Molina">Molina</option>
-                <option value="Lontué">Lontué</option>
-              </select>
+              <label class="co-label" for="client-city">Comuna o sector *</label>
+              <input type="text" id="client-city" autocomplete="address-level2" class="co-field" placeholder="Ej: Lontué, Molina...">
             </div>
           </div>
 
@@ -2361,7 +2356,7 @@
         if (radio) radio.checked = true;
         document.getElementById('client-name').value    = saved.name || '';
         document.getElementById('client-address').value = saved.address || '';
-        if (['Curicó', 'Molina', 'Lontué'].includes(saved.city)) document.getElementById('client-city').value = saved.city;
+        document.getElementById('client-city').value = saved.city || '';
         if (saved.time) document.getElementById('order-time').value = saved.time;
         if (saved.pay)  document.getElementById('order-pay').value  = saved.pay;
         document.getElementById('order-notes').value = saved.notes || '';
@@ -2487,7 +2482,7 @@
       const cityEl      = document.getElementById("client-city");
       const clientName    = nameEl.value.trim();
       const clientAddress = addressEl.value.trim();
-      const clientCity    = cityEl.value;
+      const clientCity    = cityEl.value.trim();
       const orderDate     = document.getElementById("order-date").value;
       const orderTime     = document.getElementById("order-time").value;
       const orderPay      = document.getElementById("order-pay").value;
@@ -2498,7 +2493,7 @@
       if (!retiro && !clientAddress) missing.push(addressEl);
       if (!retiro && !clientCity) missing.push(cityEl);
       if (missing.length) {
-        showCartError(retiro ? "Falta tu nombre para enviar el pedido." : "Completa tu nombre, dirección y comuna para enviar el pedido.", missing);
+        showCartError(retiro ? "Falta tu nombre para enviar el pedido." : "Completa tu nombre, dirección y comuna o sector para enviar el pedido.", missing);
         return;
       }
       if (orderDate && orderDate < todayISO()) {
