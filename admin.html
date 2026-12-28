@@ -236,7 +236,7 @@
       <div class="mt-12 brutalist-card bg-surface-container p-6 max-w-lg">
         <h2 class="font-display text-2xl uppercase tracking-tight mb-1">Categorías</h2>
         <p class="text-xs text-on-background/60 font-body mb-4 leading-relaxed">
-          Son las pestañas con las que el cliente filtra el catálogo (Vacuno, Cerdo, etc.). En la tienda aparecen en este orden y solo las que tienen productos visibles. La pestaña "Ofertas" se arma sola con todo producto que tenga precio de oferta y va siempre primera.
+          Son las pestañas con las que el cliente filtra el catálogo (Vacuno, Cerdo, etc.). En la tienda aparecen en este orden y solo las que tienen productos visibles. "Ofertas" no está en esta lista porque no se elige: la tienda arma esa pestaña sola con todo producto que tenga precio de oferta, y va siempre primera.
         </p>
         <div id="cat-list" class="flex flex-col gap-2 mb-4"></div>
         <div class="flex gap-2">
@@ -450,13 +450,15 @@
       { id: 'cerdo',      label: 'Cerdo' },
       { id: 'pollo',      label: 'Pollo' },
       { id: 'embutidos',  label: 'Embutidos' },
-      { id: 'ofertas',    label: 'Ofertas' },
       { id: 'accesorios', label: 'Artículos y Accesorios Parrilleros' },
     ];
 
     // Configuración de la tienda (categorías + precios por mayor).
     // Se guarda en una fila especial de la tabla de productos, oculta, que la tienda nunca muestra.
     const CONFIG_ID = '__config__';
+    // "Ofertas" ya no es una categoría que se elige: la tienda arma esa pestaña sola
+    // con todo producto que tenga precio de oferta.
+    const OFFERS_CAT = 'ofertas';
     let _config = { categories: DEFAULT_CATEGORIES.map(c => ({ ...c })), tiers: {}, offers: {} };
 
     function parseConfig(row) {
@@ -466,7 +468,7 @@
         const raw = JSON.parse(row.description);
         if (Array.isArray(raw.categories)) {
           cfg.categories = raw.categories
-            .filter(c => c && typeof c.id === 'string' && c.id)
+            .filter(c => c && typeof c.id === 'string' && c.id && c.id !== OFFERS_CAT)
             .map(c => ({ id: c.id, label: String(c.label || c.id) }));
         }
         if (raw.tiers && typeof raw.tiers === 'object') {
@@ -511,6 +513,7 @@
     function catLabel(id) {
       const c = _config.categories.find(x => x.id === id);
       if (c) return c.label;
+      if (id === OFFERS_CAT) return 'Falta elegir categoría (antes "Ofertas")';
       return id ? id.charAt(0).toUpperCase() + id.slice(1) : '—';
     }
 
@@ -621,7 +624,7 @@
       _lastProds = rows.filter(r => r.id !== CONFIG_ID);
       // Categorías que usa algún producto pero no están en la lista: se agregan para poder editarlas
       _lastProds.forEach(p => {
-        if (p.category && !_config.categories.some(c => c.id === p.category)) {
+        if (p.category && p.category !== OFFERS_CAT && !_config.categories.some(c => c.id === p.category)) {
           _config.categories.push({ id: p.category, label: p.category.charAt(0).toUpperCase() + p.category.slice(1) });
         }
       });
@@ -1078,12 +1081,16 @@
     function createCategory(name) {
       const label = String(name || '').trim().replace(/\s+/g, ' ');
       if (!label) { toast('Escribe el nombre de la categoría.', 'error'); return null; }
+      if (normText(label) === 'ofertas' || normText(label) === 'oferta') {
+        toast('"Ofertas" se arma sola: ponle precio de oferta al producto y aparecerá ahí.', 'error');
+        return null;
+      }
       if (_config.categories.some(c => normText(c.label) === normText(label))) {
         toast('Ya existe una categoría con ese nombre.', 'error');
         return null;
       }
       let id = slugify(label) || ('cat-' + Date.now());
-      while (id === CONFIG_ID || _config.categories.some(c => c.id === id)) id += '-2';
+      while (id === CONFIG_ID || id === OFFERS_CAT || _config.categories.some(c => c.id === id)) id += '-2';
       _config.categories.push({ id, label });
       return id;
     }
