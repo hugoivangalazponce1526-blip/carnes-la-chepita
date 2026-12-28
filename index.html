@@ -197,6 +197,14 @@
       transform: translateY(-3px);
       box-shadow: 0 8px 24px rgba(0,0,0,0.10);
     }
+    /* Producto en oferta: borde rojo para que destaque sobre el resto */
+    .product-card.is-offer {
+      border-color: #A20D0D;
+      box-shadow: 0 0 0 2px #A20D0D, 0 6px 18px rgba(162,13,13,0.18);
+    }
+    .product-card.is-offer:hover {
+      box-shadow: 0 0 0 2px #A20D0D, 0 10px 26px rgba(162,13,13,0.26);
+    }
 
     /* Subtle texture overlays */
     .noise-overlay {
@@ -1654,6 +1662,14 @@
       return (offer > 0 && offer < item.price) ? offer : item.price;
     }
     function hasOffer(item) { return basePrice(item) !== item.price; }
+    function offerPct(item) { return Math.round((1 - basePrice(item) / item.price) * 100); }
+
+    // "Ofertas" es una pestaña automática: junta todo producto con precio de oferta,
+    // sin sacarlo de su categoría (un lomo en oferta sale en Vacuno y también en Ofertas).
+    const OFFERS_CAT = 'ofertas';
+    function inCategory(p, cat) {
+      return cat === 'all' || p.category === cat || (cat === OFFERS_CAT && hasOffer(p));
+    }
 
     // Precio para mostrar: con oferta sale el normal tachado y al lado el de oferta
     function priceHtml(p, bigClass, oldClass) {
@@ -1711,7 +1727,7 @@
       storeConfig = parseConfig(list.find(p => p.id === CONFIG_ID));
       products = list.filter(p => p.id !== CONFIG_ID);
       reconcileCart(authoritative);
-      if (currentCategory !== 'all' && !products.some(p => p.visible !== false && p.category === currentCategory)) {
+      if (currentCategory !== 'all' && !products.some(p => p.visible !== false && inCategory(p, currentCategory))) {
         currentCategory = 'all';
       }
       renderCategoryTabs();
@@ -1756,8 +1772,11 @@
     // Construye los botones de categoría dinámicamente según los productos visibles
     function renderCategoryTabs() {
       const used = [...new Set(products.filter(p => p.visible !== false).map(p => p.category).filter(Boolean))];
+      if (!used.includes(OFFERS_CAT) && products.some(p => p.visible !== false && hasOffer(p))) used.push(OFFERS_CAT);
       const order = storeConfig.categories.map(c => c.id);
-      const cats = order.filter(id => used.includes(id)).concat(used.filter(id => !order.includes(id)));
+      let cats = order.filter(id => used.includes(id)).concat(used.filter(id => !order.includes(id)));
+      // Ofertas va siempre primero, justo después de "Todos"
+      if (cats.includes(OFFERS_CAT)) cats = [OFFERS_CAT].concat(cats.filter(id => id !== OFFERS_CAT));
       const container = document.getElementById('cat-tabs');
       if (!container) return;
       container.innerHTML = '';
@@ -1776,7 +1795,7 @@
 
       container.appendChild(makeBtn('all', 'Todos', currentCategory === 'all'));
       cats.forEach(cat => {
-        container.appendChild(makeBtn(cat, catLabel(cat), currentCategory === cat));
+        container.appendChild(makeBtn(cat, (cat === OFFERS_CAT ? '🔥 ' : '') + catLabel(cat), currentCategory === cat));
       });
     }
 
@@ -2026,8 +2045,10 @@
       container.innerHTML = "";
 
       const filtered = products.filter(p =>
-        p.visible !== false && (categoryFilter === 'all' || p.category === categoryFilter)
+        p.visible !== false && inCategory(p, categoryFilter)
       );
+      // Los productos en oferta van primero (el resto mantiene su orden)
+      filtered.sort((a, b) => (hasOffer(b) ? 1 : 0) - (hasOffer(a) ? 1 : 0));
 
       if (filtered.length === 0) {
         container.innerHTML = `<p class="col-span-full text-center text-secondary py-10">No hay productos en esta categoría por ahora.</p>`;
@@ -2037,12 +2058,14 @@
       filtered.forEach(p => {
         const id = esc(p.id);
         const card = document.createElement("article");
-        card.className = "product-card flex flex-col group h-full";
+        const offer = hasOffer(p);
+        card.className = "product-card flex flex-col group h-full" + (offer ? " is-offer" : "");
         card.innerHTML = `
           <button type="button" data-act="open" data-id="${id}" aria-label="Ver detalle de ${esc(p.title)}"
                   class="relative block w-full aspect-square overflow-hidden bg-surface-container select-none rounded-t-lg">
             <img alt="${esc(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="${esc(imgSrc(p.image))}" loading="lazy" decoding="async" width="400" height="400">
             ${p.tag ? `<span class="absolute top-2 left-2 bg-slate-gray text-white font-body text-[9px] font-bold px-2 py-0.5 rounded-full uppercase leading-tight tracking-wide">${esc(p.tag)}</span>` : ""}
+            ${offer ? `<span class="absolute bottom-0 left-0 right-0 bg-primary text-white font-display text-sm sm:text-base tracking-wider uppercase text-center py-1">🔥 Oferta −${offerPct(p)}%</span>` : ""}
           </button>
           <div class="p-3 sm:p-4 flex flex-col flex-grow gap-1.5 sm:gap-2 relative">
             <div class="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-lg ${['packs','ofertas'].includes(p.category) ? 'bg-primary' : p.category === 'pollo' ? 'bg-fresh-green' : 'bg-outline'}"></div>
@@ -2097,6 +2120,7 @@
           </div>
           <div class="p-5 md:p-7 flex flex-col gap-3 md:w-1/2">
             <div class="flex flex-wrap gap-2">
+              ${hasOffer(p) ? `<span class="bg-primary text-white font-body text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">🔥 Oferta −${offerPct(p)}%</span>` : ''}
               ${p.tag ? `<span class="bg-slate-gray text-white font-body text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">${esc(p.tag)}</span>` : ''}
             </div>
             <h3 id="ps-title" class="font-display text-3xl md:text-4xl uppercase tracking-tight leading-none text-on-background">${esc(p.title)}</h3>

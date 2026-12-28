@@ -236,7 +236,7 @@
       <div class="mt-12 brutalist-card bg-surface-container p-6 max-w-lg">
         <h2 class="font-display text-2xl uppercase tracking-tight mb-1">Categorías</h2>
         <p class="text-xs text-on-background/60 font-body mb-4 leading-relaxed">
-          Son las pestañas con las que el cliente filtra el catálogo (Vacuno, Cerdo, etc.). En la tienda aparecen en este orden y solo las que tienen productos visibles.
+          Son las pestañas con las que el cliente filtra el catálogo (Vacuno, Cerdo, etc.). En la tienda aparecen en este orden y solo las que tienen productos visibles. La pestaña "Ofertas" se arma sola con todo producto que tenga precio de oferta y va siempre primera.
         </p>
         <div id="cat-list" class="flex flex-col gap-2 mb-4"></div>
         <div class="flex gap-2">
@@ -323,7 +323,7 @@
           <div>
             <label class="block text-xs font-bold uppercase tracking-widest mb-1.5" for="form-offer">Precio de oferta (opcional)</label>
             <input id="form-offer" type="number" min="1" step="1" class="field" placeholder="Ej: 24990">
-            <p class="text-[10px] text-on-background/50 mt-1">Si lo completas, en la tienda el precio normal sale tachado y al lado el de oferta. Déjalo vacío para quitar la oferta.</p>
+            <p class="text-[10px] text-on-background/50 mt-1">Si lo completas, en la tienda el precio normal sale tachado y al lado el de oferta, el producto queda destacado y aparece primero. Además sale solo en la pestaña "Ofertas", sin salir de su categoría (deja el producto en Vacuno, Cerdo, etc.). Déjalo vacío para quitar la oferta.</p>
           </div>
 
           <!-- Precios por mayor -->
