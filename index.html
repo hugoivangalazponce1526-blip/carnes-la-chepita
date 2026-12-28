@@ -1693,8 +1693,14 @@
     // "Ofertas" es una pestaña automática: junta todo producto con precio de oferta,
     // sin sacarlo de su categoría (un lomo en oferta sale en Vacuno y también en Ofertas).
     const OFFERS_CAT = 'ofertas';
+    // Un producto se destaca como oferta si tiene precio de oferta, si su etiqueta dice "OFERTA"
+    // o si quedó guardado en la antigua categoría Ofertas.
+    function isOffer(p) {
+      return hasOffer(p) || p.category === OFFERS_CAT || norm(p.tag).includes('oferta');
+    }
+    function offerText(p) { return hasOffer(p) ? `🔥 Oferta −${offerPct(p)}%` : '🔥 Oferta'; }
     function inCategory(p, cat) {
-      return cat === 'all' || p.category === cat || (cat === OFFERS_CAT && hasOffer(p));
+      return cat === 'all' || p.category === cat || (cat === OFFERS_CAT && isOffer(p));
     }
 
     // Precio para mostrar: con oferta sale el normal tachado y al lado el de oferta
@@ -1798,7 +1804,7 @@
     // Construye los botones de categoría dinámicamente según los productos visibles
     function renderCategoryTabs() {
       const used = [...new Set(products.filter(p => p.visible !== false).map(p => p.category).filter(Boolean))];
-      if (!used.includes(OFFERS_CAT) && products.some(p => p.visible !== false && hasOffer(p))) used.push(OFFERS_CAT);
+      if (!used.includes(OFFERS_CAT) && products.some(p => p.visible !== false && isOffer(p))) used.push(OFFERS_CAT);
       const order = storeConfig.categories.map(c => c.id);
       let cats = order.filter(id => used.includes(id)).concat(used.filter(id => !order.includes(id)));
       // Ofertas va siempre primero, justo después de "Todos"
@@ -2074,7 +2080,8 @@
         p.visible !== false && inCategory(p, categoryFilter)
       );
       // Los productos en oferta van primero (el resto mantiene su orden)
-      filtered.sort((a, b) => (hasOffer(b) ? 1 : 0) - (hasOffer(a) ? 1 : 0));
+      const rank = p => hasOffer(p) ? 2 : (isOffer(p) ? 1 : 0);   // primero las que tienen precio rebajado
+      filtered.sort((a, b) => rank(b) - rank(a));
 
       if (filtered.length === 0) {
         container.innerHTML = `<p class="col-span-full text-center text-secondary py-10">No hay productos en esta categoría por ahora.</p>`;
@@ -2084,14 +2091,15 @@
       filtered.forEach(p => {
         const id = esc(p.id);
         const card = document.createElement("article");
-        const offer = hasOffer(p);
+        const offer = isOffer(p);
+        const priced = hasOffer(p);   // tiene precio de oferta (tachado + ahorro)
         card.className = "product-card flex flex-col group h-full" + (offer ? " is-offer" : "");
         card.innerHTML = `
           <button type="button" data-act="open" data-id="${id}" aria-label="Ver detalle de ${esc(p.title)}"
                   class="relative block w-full aspect-square overflow-hidden bg-surface-container select-none rounded-t-lg">
             <img alt="${esc(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="${esc(imgSrc(p.image))}" loading="lazy" decoding="async" width="400" height="400">
-            ${p.tag ? `<span class="absolute top-2 left-2 bg-slate-gray text-white font-body text-[9px] font-bold px-2 py-0.5 rounded-full uppercase leading-tight tracking-wide">${esc(p.tag)}</span>` : ""}
-            ${offer ? `<span class="offer-band absolute bottom-0 left-0 right-0 text-white font-display text-base sm:text-lg tracking-wider uppercase text-center py-1.5">🔥 Oferta −${offerPct(p)}%</span>` : ""}
+            ${p.tag && norm(p.tag) !== 'oferta' ? `<span class="absolute top-2 left-2 bg-slate-gray text-white font-body text-[9px] font-bold px-2 py-0.5 rounded-full uppercase leading-tight tracking-wide">${esc(p.tag)}</span>` : ""}
+            ${offer ? `<span class="offer-band absolute bottom-0 left-0 right-0 text-white font-display text-base sm:text-lg tracking-wider uppercase text-center py-1.5">${offerText(p)}</span>` : ""}
           </button>
           <div class="p-3 sm:p-4 flex flex-col flex-grow gap-1.5 sm:gap-2 relative">
             <div class="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-lg ${['packs','ofertas'].includes(p.category) ? 'bg-primary' : p.category === 'pollo' ? 'bg-fresh-green' : 'bg-outline'}"></div>
@@ -2109,7 +2117,7 @@
                 ${priceHtml(p, offer ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl', 'text-xs sm:text-sm')}
                 <span class="font-body text-[10px] text-secondary-light uppercase">/ ${esc(p.unit)}</span>
               </div>
-              ${offer ? `<span class="offer-save self-start font-body text-[11px] font-bold px-2 py-0.5 rounded-full">Ahorras ${formatCLP(p.price - basePrice(p))}</span>` : ''}
+              ${priced ? `<span class="offer-save self-start font-body text-[11px] font-bold px-2 py-0.5 rounded-full">Ahorras ${formatCLP(p.price - basePrice(p))}</span>` : ''}
               ${tiersFor(p.id).length ? `<button type="button" data-act="open" data-id="${id}" class="self-start text-left text-[11px] font-bold text-fresh-green leading-tight">Por mayor desde ${formatCLP(Math.min(...tiersFor(p.id).map(t => t.price)))}</button>` : ''}
               <div data-action-for="${id}">
                 ${actionHtml(p.id)}
@@ -2147,7 +2155,7 @@
           </div>
           <div class="p-5 md:p-7 flex flex-col gap-3 md:w-1/2">
             <div class="flex flex-wrap gap-2">
-              ${hasOffer(p) ? `<span class="bg-primary text-white font-body text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">🔥 Oferta −${offerPct(p)}%</span>` : ''}
+              ${isOffer(p) ? `<span class="bg-primary text-white font-body text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">${offerText(p)}</span>` : ''}
               ${p.tag ? `<span class="bg-slate-gray text-white font-body text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">${esc(p.tag)}</span>` : ''}
             </div>
             <h3 id="ps-title" class="font-display text-3xl md:text-4xl uppercase tracking-tight leading-none text-on-background">${esc(p.title)}</h3>
