@@ -46,10 +46,11 @@ Todo en `index.html`. Secciones planeadas:
 | Fundación | Desde 1990 (35+ años) |
 | Dirección | Av. 7 de Abril 2070, Lontue |
 | Zonas de delivery | Curicó · Molina · Lontue |
-| WhatsApp Curicó | +56 9 5486 9712 |
-| WhatsApp Molina | +56 9 3884 1626 |
+| WhatsApp (único, local de Lontué) | +56 9 3884 1626 — el número de Curicó se retiró en dic. 2026 |
+| Horario de despacho | 11:00 a 15:30 hrs, a coordinar (no decir "gratis") |
 | Instagram | @carneslachepita |
-| Facebook | @LachepitaCarnes |
+| Facebook | https://www.facebook.com/share/1E2qJjzVPf/ |
+| TikTok | @lachepitacarnes |
 | Mascota | "La Vaquita" (animada, parte de la identidad visual) |
 
 ## Products & pricing

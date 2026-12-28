@@ -40,3 +40,6 @@ assets/localbynf.jpg
 assets/mapa.jpg
 assets/mascotaofi.png
 assets/portada.jpg
+
+# Fotos sueltas enviadas por el cliente (ya convertidas dentro de assets)
+PHOTO-*.jpg

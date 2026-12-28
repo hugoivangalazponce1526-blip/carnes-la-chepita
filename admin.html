@@ -232,8 +232,25 @@
         <p id="empty-hint" class="text-sm mt-1 font-body">Agrega tu primer producto con el botón "AGREGAR".</p>
       </div>
 
-      <!-- ── Exportar / Backup ── -->
+      <!-- ── Categorías ── -->
       <div class="mt-12 brutalist-card bg-surface-container p-6 max-w-lg">
+        <h2 class="font-display text-2xl uppercase tracking-tight mb-1">Categorías</h2>
+        <p class="text-xs text-on-background/60 font-body mb-4 leading-relaxed">
+          Son las pestañas con las que el cliente filtra el catálogo (Vacuno, Cerdo, etc.). En la tienda aparecen en este orden y solo las que tienen productos visibles.
+        </p>
+        <div id="cat-list" class="flex flex-col gap-2 mb-4"></div>
+        <div class="flex gap-2">
+          <input id="new-cat-name" type="text" class="field" placeholder="Nueva categoría (ej: Cordero)" maxlength="40"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();addCategory();}">
+          <button onclick="addCategory()" class="btn btn-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            Agregar
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Exportar / Backup ── -->
+      <div class="mt-6 brutalist-card bg-surface-container p-6 max-w-lg">
         <h2 class="font-display text-2xl uppercase tracking-tight mb-1">Exportar Catálogo</h2>
         <p class="text-xs text-on-background/60 font-body mb-4 leading-relaxed">
           Descarga los productos como archivo <strong>JSON</strong>. Útil como respaldo o para migrar a otro sistema.
@@ -293,13 +310,33 @@
           <!-- Precio + Unidad -->
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold uppercase tracking-widest mb-1.5">Precio (CLP) *</label>
+              <label class="block text-xs font-bold uppercase tracking-widest mb-1.5">Precio normal (CLP) *</label>
               <input id="form-price" type="number" required min="0" step="1" class="field" placeholder="Ej: 29990">
             </div>
             <div>
               <label class="block text-xs font-bold uppercase tracking-widest mb-1.5">Unidad *</label>
               <input id="form-unit" type="text" required class="field" placeholder="kg / pack / porción">
             </div>
+          </div>
+
+          <!-- Precio de oferta -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-widest mb-1.5" for="form-offer">Precio de oferta (opcional)</label>
+            <input id="form-offer" type="number" min="1" step="1" class="field" placeholder="Ej: 24990">
+            <p class="text-[10px] text-on-background/50 mt-1">Si lo completas, en la tienda el precio normal sale tachado y al lado el de oferta. Déjalo vacío para quitar la oferta.</p>
+          </div>
+
+          <!-- Precios por mayor -->
+          <div class="border-2 border-on-background/15 rounded p-3 bg-surface-container">
+            <label class="block text-xs font-bold uppercase tracking-widest mb-1">Precios por mayor (opcional)</label>
+            <p class="text-[11px] text-on-background/60 mb-3 leading-relaxed">
+              Si el cliente lleva desde cierta cantidad, paga un precio más bajo por unidad. Ej: desde 5 kg a $11.990 y desde 20 kg a $10.990.
+            </p>
+            <div id="tier-rows" class="flex flex-col gap-2"></div>
+            <button type="button" onclick="addTierRow()" class="btn btn-white text-xs mt-3">
+              <span class="material-symbols-outlined text-[16px]">add</span>
+              Agregar precio por mayor
+            </button>
           </div>
 
           <!-- Descripción -->
@@ -311,17 +348,14 @@
           <!-- Categoría -->
           <div>
             <label class="block text-xs font-bold uppercase tracking-widest mb-1.5">Categoría *</label>
-            <select id="form-cat" required class="field">
-              <option value="">Seleccionar categoría...</option>
-              <option value="packs">Packs Convenientes</option>
-              <option value="cortes">Cortes &amp; Especialidades</option>
-              <option value="vacuno">Vacuno</option>
-              <option value="cerdo">Cerdo</option>
-              <option value="pollo">Pollo</option>
-              <option value="embutidos">Embutidos</option>
-              <option value="ofertas">Ofertas</option>
-              <option value="accesorios">Artículos y Accesorios Parrilleros</option>
-            </select>
+            <div class="flex gap-2">
+              <select id="form-cat" required class="field"></select>
+              <button type="button" onclick="newCategoryFromForm()" class="btn btn-white text-xs shrink-0">
+                <span class="material-symbols-outlined text-[16px]">add</span>
+                Nueva
+              </button>
+            </div>
+            <p class="text-[10px] text-on-background/50 mt-1">Puedes crear, renombrar y ordenar categorías en la sección "Categorías" del panel.</p>
           </div>
 
           <!-- Imagen -->
@@ -408,16 +442,81 @@
     const LS_SESSION  = 'chepita_admin_session';
     const DEFAULT_PWD = 'chepita1990';
 
-    const CAT_LABELS = {
-      packs:      'Packs Convenientes',
-      cortes:     'Cortes & Especialidades',
-      vacuno:     'Vacuno',
-      cerdo:      'Cerdo',
-      pollo:      'Pollo',
-      embutidos:  'Embutidos',
-      ofertas:    'Ofertas',
-      accesorios: 'Artículos y Accesorios Parrilleros',
-    };
+    // Categorías iniciales (se pueden editar desde el panel)
+    const DEFAULT_CATEGORIES = [
+      { id: 'packs',      label: 'Packs Convenientes' },
+      { id: 'cortes',     label: 'Cortes & Especialidades' },
+      { id: 'vacuno',     label: 'Vacuno' },
+      { id: 'cerdo',      label: 'Cerdo' },
+      { id: 'pollo',      label: 'Pollo' },
+      { id: 'embutidos',  label: 'Embutidos' },
+      { id: 'ofertas',    label: 'Ofertas' },
+      { id: 'accesorios', label: 'Artículos y Accesorios Parrilleros' },
+    ];
+
+    // Configuración de la tienda (categorías + precios por mayor).
+    // Se guarda en una fila especial de la tabla de productos, oculta, que la tienda nunca muestra.
+    const CONFIG_ID = '__config__';
+    let _config = { categories: DEFAULT_CATEGORIES.map(c => ({ ...c })), tiers: {}, offers: {} };
+
+    function parseConfig(row) {
+      const cfg = { categories: DEFAULT_CATEGORIES.map(c => ({ ...c })), tiers: {}, offers: {} };
+      if (!row || !row.description) return cfg;
+      try {
+        const raw = JSON.parse(row.description);
+        if (Array.isArray(raw.categories)) {
+          cfg.categories = raw.categories
+            .filter(c => c && typeof c.id === 'string' && c.id)
+            .map(c => ({ id: c.id, label: String(c.label || c.id) }));
+        }
+        if (raw.tiers && typeof raw.tiers === 'object') {
+          Object.keys(raw.tiers).forEach(pid => {
+            const list = cleanTiers(raw.tiers[pid]);
+            if (list.length) cfg.tiers[pid] = list;
+          });
+        }
+        if (raw.offers && typeof raw.offers === 'object') {
+          Object.keys(raw.offers).forEach(pid => {
+            const v = Number(raw.offers[pid]);
+            if (v > 0) cfg.offers[pid] = v;
+          });
+        }
+      } catch (e) {}
+      return cfg;
+    }
+
+    function cleanTiers(list) {
+      return (Array.isArray(list) ? list : [])
+        .map(t => ({ min: Number(t.min), price: Number(t.price) }))
+        .filter(t => t.min > 1 && t.price > 0)
+        .sort((a, b) => a.min - b.min);
+    }
+
+    async function saveConfig() {
+      await upsertProduct({
+        id: CONFIG_ID,
+        title: 'Configuración de la tienda (no borrar)',
+        category: CONFIG_ID,
+        price: 0,
+        unit: '-',
+        description: JSON.stringify(_config),
+        image: '',
+        visible: false,
+        featured: false,
+        tag: '',
+        sort_order: 9999
+      });
+    }
+
+    function catLabel(id) {
+      const c = _config.categories.find(x => x.id === id);
+      if (c) return c.label;
+      return id ? id.charAt(0).toUpperCase() + id.slice(1) : '—';
+    }
+
+    function slugify(str) {
+      return normText(str).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
 
     const PLACEHOLDER_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect width='160' height='160' fill='%23f0edea'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%238c7169' font-size='12' font-family='sans-serif'%3ESin imagen%3C/text%3E%3C/svg%3E";
 
@@ -517,7 +616,15 @@
         return [];
       }
       document.getElementById('db-error-banner').classList.add('hidden');
-      _lastProds = data || [];
+      const rows = data || [];
+      _config = parseConfig(rows.find(r => r.id === CONFIG_ID));
+      _lastProds = rows.filter(r => r.id !== CONFIG_ID);
+      // Categorías que usa algún producto pero no están en la lista: se agregan para poder editarlas
+      _lastProds.forEach(p => {
+        if (p.category && !_config.categories.some(c => c.id === p.category)) {
+          _config.categories.push({ id: p.category, label: p.category.charAt(0).toUpperCase() + p.category.slice(1) });
+        }
+      });
       return _lastProds;
     }
 
@@ -588,6 +695,7 @@
 
       setLoading(false);
       rebuildCatFilter(_lastProds || []);
+      renderCategories();
       await renderList(true);
     }
 
@@ -605,7 +713,7 @@
       cats.forEach(c => {
         const o = document.createElement('option');
         o.value = c;
-        o.textContent = CAT_LABELS[c] || (c.charAt(0).toUpperCase() + c.slice(1));
+        o.textContent = catLabel(c);
         if (c === cur) o.selected = true;
         sel.appendChild(o);
       });
@@ -632,7 +740,7 @@
       if (query) {
         const words = query.split(/\s+/);
         items = items.filter(p => {
-          const hay = normText([p.title, p.description, p.tag, CAT_LABELS[p.category] || p.category].join(' '));
+          const hay = normText([p.title, p.description, p.tag, catLabel(p.category)].join(' '));
           return words.every(w => hay.includes(w));
         });
       }
@@ -657,8 +765,10 @@
       listEl.innerHTML = items.map(p => {
         const hidden   = p.visible === false;
         const img      = p.image || PLACEHOLDER_IMG;
-        const catLabel = CAT_LABELS[p.category] || p.category || '—';
+        const catName  = catLabel(p.category);
+        const tiers    = _config.tiers[p.id] || [];
         const priceStr = p.price ? formatCLP(p.price) : '—';
+        const offer    = (_config.offers[p.id] > 0 && _config.offers[p.id] < p.price) ? _config.offers[p.id] : 0;
 
         return `
         <div class="brutalist-card bg-white flex flex-col sm:flex-row gap-4 p-4 ${hidden ? 'opacity-55' : ''}">
@@ -678,10 +788,13 @@
               ${p.tag ? `<span style="background:#fdf0ed;border:1px solid #a5360d;color:#a5360d" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase">${esc(p.tag)}</span>` : ''}
             </div>
             <div class="flex gap-3 flex-wrap text-sm">
-              <span class="font-mono text-xs text-on-background/55">${catLabel}</span>
-              <span class="font-display text-base text-primary">${priceStr}</span>
+              <span class="font-mono text-xs text-on-background/55">${esc(catName)}</span>
+              ${offer
+                ? `<s class="text-xs text-on-background/50">${priceStr}</s><span class="font-display text-base text-primary">${formatCLP(offer)}</span><span style="background:#fdf0ed;border:1px solid #a5360d;color:#a5360d" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase">Oferta</span>`
+                : `<span class="font-display text-base text-primary">${priceStr}</span>`}
               <span class="text-xs text-on-background/50">/ ${esc(p.unit || '—')}</span>
             </div>
+            ${tiers.length ? `<p class="text-xs mt-1" style="color:#2e6b3a"><strong>Por mayor:</strong> ${tiers.map(t => `desde ${t.min} ${esc(p.unit || '')} a ${formatCLP(t.price)}`).join(' · ')}</p>` : ''}
             ${p.description ? `<p class="text-xs text-on-background/50 mt-1 leading-relaxed line-clamp-1">${esc(p.description)}</p>` : ''}
           </div>
 
@@ -726,7 +839,13 @@
       try {
         await removeProduct(id);
         const prods = await getProducts();
+        if (_config.tiers[id] || _config.offers[id]) {
+          delete _config.tiers[id];
+          delete _config.offers[id];
+          await saveConfig();
+        }
         rebuildCatFilter(prods);
+        renderCategories();
         await renderList();
         toast('Producto eliminado.');
       } catch(e) {
@@ -736,7 +855,8 @@
 
     async function exportJSON() {
       const prods = await getProducts();
-      const blob = new Blob([JSON.stringify(prods, null, 2)], { type: 'application/json' });
+      const withTiers = prods.map(p => ({ ...p, price_tiers: _config.tiers[p.id] || [], offer_price: _config.offers[p.id] || null }));
+      const blob = new Blob([JSON.stringify({ categories: _config.categories, products: withTiers }, null, 2)], { type: 'application/json' });
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement('a');
       a.href = url;
@@ -756,9 +876,13 @@
       document.getElementById('modal-title').textContent = productId ? 'Editar Producto' : 'Agregar Producto';
       document.getElementById('product-form').reset();
       clearImgPreview();
+      document.getElementById('tier-rows').innerHTML = '';
+
+      const prods = await getProducts();   // también refresca categorías y precios por mayor
+      if (_loadFailed) return;
+      fillCatSelect('');
 
       if (productId) {
-        const prods = await getProducts();
         const p = prods.find(x => x.id === productId);
         if (!p) return;
         document.getElementById('form-id').value       = p.id;
@@ -766,7 +890,9 @@
         document.getElementById('form-price').value    = p.price || '';
         document.getElementById('form-unit').value     = p.unit || '';
         document.getElementById('form-desc').value     = p.description || '';
-        document.getElementById('form-cat').value      = p.category || '';
+        fillCatSelect(p.category || '');
+        document.getElementById('form-offer').value = _config.offers[p.id] || '';
+        (_config.tiers[p.id] || []).forEach(t => addTierRow(t.min, t.price));
         document.getElementById('form-tag').value      = p.tag || '';
         document.getElementById('form-visible').checked  = p.visible !== false;
         document.getElementById('form-featured').checked = !!p.featured;
@@ -809,6 +935,36 @@
         return;
       }
 
+      // Precio de oferta
+      const offerRaw = document.getElementById('form-offer').value.trim();
+      const offer = offerRaw ? parseInt(offerRaw, 10) : 0;
+      if (offerRaw && !(offer > 0)) { toast('El precio de oferta no es válido.', 'error'); return; }
+      if (offer && offer >= price)  { toast('El precio de oferta debe ser menor que el precio normal.', 'error'); return; }
+      const current = offer || price;   // precio que paga hoy el cliente sin llevar por mayor
+
+      // Precios por mayor
+      const tiers = [];
+      let tierError = '';
+      document.querySelectorAll('#tier-rows .tier-row').forEach(row => {
+        const minRaw   = row.querySelector('.tier-min').value.trim();
+        const priceRaw = row.querySelector('.tier-price').value.trim();
+        if (!minRaw && !priceRaw) return;               // fila vacía: se ignora
+        const min = parseInt(minRaw, 10), tp = parseInt(priceRaw, 10);
+        if (!(min >= 2))                          tierError = 'En precios por mayor, la cantidad mínima debe ser 2 o más.';
+        else if (!(tp > 0))                       tierError = 'En precios por mayor, falta el precio de un tramo.';
+        else if (tp >= current)                   tierError = offer ? 'El precio por mayor debe ser menor que el precio de oferta.' : 'El precio por mayor debe ser menor que el precio normal.';
+        else if (tiers.some(t => t.min === min))  tierError = 'Hay dos precios por mayor con la misma cantidad.';
+        else tiers.push({ min, price: tp });
+      });
+      if (tierError) { toast(tierError, 'error'); return; }
+      tiers.sort((a, b) => a.min - b.min);
+      for (let i = 1; i < tiers.length; i++) {
+        if (tiers[i].price >= tiers[i - 1].price) {
+          toast('A mayor cantidad, el precio por mayor debe ser más bajo.', 'error');
+          return;
+        }
+      }
+
       // Imagen: base64 si subió archivo, si no, URL ingresada
       const previewImg = document.getElementById('img-preview');
       const b64  = previewImg.src && previewImg.src.startsWith('data:') ? previewImg.src : null;
@@ -821,14 +977,167 @@
 
       try {
         await upsertProduct(obj);
+        const before = JSON.stringify([_config.tiers[id] || [], _config.offers[id] || 0]);
+        if (before !== JSON.stringify([tiers, offer])) {
+          if (tiers.length) _config.tiers[id] = tiers; else delete _config.tiers[id];
+          if (offer) _config.offers[id] = offer; else delete _config.offers[id];
+          await saveConfig();
+        }
         closeForm();
         const prods = await getProducts();
         rebuildCatFilter(prods);
+        renderCategories();
         await renderList();
         toast(isNew ? 'Producto agregado a la tienda.' : 'Producto actualizado correctamente.');
       } catch(e) {
         toast('Error al guardar: ' + e.message, 'error');
       }
+    }
+
+    // ════════════════════════════════════════
+    //  PRECIOS POR MAYOR (filas del formulario)
+    // ════════════════════════════════════════
+    function addTierRow(min, price) {
+      const row = document.createElement('div');
+      row.className = 'tier-row flex items-center gap-2';
+      row.innerHTML = `
+        <span class="text-xs font-bold shrink-0">Desde</span>
+        <input type="number" min="2" step="1" inputmode="numeric" class="field tier-min" style="padding:8px 10px" placeholder="Cant." aria-label="Cantidad mínima">
+        <span class="text-xs font-bold shrink-0">a $</span>
+        <input type="number" min="1" step="1" inputmode="numeric" class="field tier-price" style="padding:8px 10px" placeholder="Precio c/u" aria-label="Precio por unidad">
+        <button type="button" class="btn btn-white shrink-0" style="padding:8px" aria-label="Quitar este precio por mayor" onclick="this.closest('.tier-row').remove()">
+          <span class="material-symbols-outlined text-[18px]">delete</span>
+        </button>`;
+      if (min)   row.querySelector('.tier-min').value   = min;
+      if (price) row.querySelector('.tier-price').value = price;
+      document.getElementById('tier-rows').appendChild(row);
+      if (!min) row.querySelector('.tier-min').focus();
+    }
+
+    // ════════════════════════════════════════
+    //  CATEGORÍAS
+    // ════════════════════════════════════════
+    function fillCatSelect(selected) {
+      const sel = document.getElementById('form-cat');
+      sel.innerHTML = '<option value="">Seleccionar categoría...</option>';
+      _config.categories.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c.id;
+        o.textContent = c.label;
+        sel.appendChild(o);
+      });
+      sel.value = selected || '';
+    }
+
+    function renderCategories() {
+      const box = document.getElementById('cat-list');
+      if (!box) return;
+      const prods = _lastProds || [];
+      box.innerHTML = _config.categories.map((c, i) => {
+        const n = prods.filter(p => p.category === c.id).length;
+        return `
+        <div class="flex items-center gap-2 bg-white border-2 border-on-background rounded px-3 py-2">
+          <div class="flex-grow min-w-0">
+            <p class="font-bold text-sm truncate">${esc(c.label)}</p>
+            <p class="text-[11px] text-on-background/50">${n} producto${n !== 1 ? 's' : ''}</p>
+          </div>
+          <button class="btn btn-white" style="padding:6px;${i === 0 ? 'opacity:.3' : ''}" aria-label="Subir ${esc(c.label)}" ${i === 0 ? 'disabled' : ''} onclick="moveCategory(${i}, -1)">
+            <span class="material-symbols-outlined text-[18px]">arrow_upward</span>
+          </button>
+          <button class="btn btn-white" style="padding:6px;${i === _config.categories.length - 1 ? 'opacity:.3' : ''}" aria-label="Bajar ${esc(c.label)}" ${i === _config.categories.length - 1 ? 'disabled' : ''} onclick="moveCategory(${i}, 1)">
+            <span class="material-symbols-outlined text-[18px]">arrow_downward</span>
+          </button>
+          <button class="btn btn-gold" style="padding:6px" aria-label="Renombrar ${esc(c.label)}" onclick="renameCategory(${i})">
+            <span class="material-symbols-outlined text-[18px]">edit</span>
+          </button>
+          <button class="btn btn-danger" style="padding:6px" aria-label="Eliminar ${esc(c.label)}" onclick="deleteCategory(${i})">
+            <span class="material-symbols-outlined text-[18px]">delete</span>
+          </button>
+        </div>`;
+      }).join('');
+    }
+
+    // Guarda la configuración y vuelve a dibujar lo que depende de las categorías
+    async function commitCategories(okMsg) {
+      try {
+        await saveConfig();
+        renderCategories();
+        rebuildCatFilter(_lastProds || []);
+        await renderList(true);
+        toast(okMsg);
+        return true;
+      } catch (e) {
+        toast('Error al guardar: ' + e.message, 'error');
+        await getProducts();          // vuelve a lo que hay guardado
+        renderCategories();
+        return false;
+      }
+    }
+
+    // Crea la categoría en memoria; devuelve su id, o null si el nombre no sirve
+    function createCategory(name) {
+      const label = String(name || '').trim().replace(/\s+/g, ' ');
+      if (!label) { toast('Escribe el nombre de la categoría.', 'error'); return null; }
+      if (_config.categories.some(c => normText(c.label) === normText(label))) {
+        toast('Ya existe una categoría con ese nombre.', 'error');
+        return null;
+      }
+      let id = slugify(label) || ('cat-' + Date.now());
+      while (id === CONFIG_ID || _config.categories.some(c => c.id === id)) id += '-2';
+      _config.categories.push({ id, label });
+      return id;
+    }
+
+    async function addCategory() {
+      const input = document.getElementById('new-cat-name');
+      const id = createCategory(input.value);
+      if (!id) return;
+      if (await commitCategories('Categoría agregada. Ya puedes asignarle productos.')) input.value = '';
+    }
+
+    // Desde el formulario de producto: crea la categoría y la deja seleccionada
+    async function newCategoryFromForm() {
+      const name = prompt('Nombre de la nueva categoría:');
+      if (name === null) return;
+      const id = createCategory(name);
+      if (!id) return;
+      if (await commitCategories('Categoría agregada.')) fillCatSelect(id);
+    }
+
+    async function renameCategory(i) {
+      const c = _config.categories[i];
+      if (!c) return;
+      const name = prompt('Nuevo nombre para la categoría:', c.label);
+      if (name === null) return;
+      const label = name.trim().replace(/\s+/g, ' ');
+      if (!label || label === c.label) return;
+      if (_config.categories.some((x, j) => j !== i && normText(x.label) === normText(label))) {
+        toast('Ya existe una categoría con ese nombre.', 'error');
+        return;
+      }
+      c.label = label;
+      await commitCategories('Categoría renombrada.');
+    }
+
+    async function moveCategory(i, dir) {
+      const j = i + dir;
+      if (j < 0 || j >= _config.categories.length) return;
+      const list = _config.categories;
+      [list[i], list[j]] = [list[j], list[i]];
+      await commitCategories('Orden de categorías actualizado.');
+    }
+
+    async function deleteCategory(i) {
+      const c = _config.categories[i];
+      if (!c) return;
+      const n = (_lastProds || []).filter(p => p.category === c.id).length;
+      if (n > 0) {
+        toast(`No se puede eliminar: ${n} producto${n !== 1 ? 's usan' : ' usa'} esta categoría. Cámbialos de categoría primero.`, 'error');
+        return;
+      }
+      if (!confirm(`¿Eliminar la categoría "${c.label}"?`)) return;
+      _config.categories.splice(i, 1);
+      await commitCategories('Categoría eliminada.');
     }
 
     // ════════════════════════════════════════
