@@ -197,13 +197,39 @@
       transform: translateY(-3px);
       box-shadow: 0 8px 24px rgba(0,0,0,0.10);
     }
-    /* Producto en oferta: borde rojo para que destaque sobre el resto */
-    .product-card.is-offer {
-      border-color: #A20D0D;
-      box-shadow: 0 0 0 2px #A20D0D, 0 6px 18px rgba(162,13,13,0.18);
+    /* Producto en oferta: elevado, con resplandor cálido y un brillo que lo recorre */
+    @keyframes offerGlow {
+      0%, 100% { box-shadow: 0 0 0 2px #A20D0D, 0 10px 22px rgba(162,13,13,0.22), 0 0 0 0 rgba(255,138,0,0); }
+      50%      { box-shadow: 0 0 0 2px #C4161C, 0 14px 30px rgba(162,13,13,0.30), 0 0 22px 4px rgba(255,138,0,0.38); }
     }
-    .product-card.is-offer:hover {
-      box-shadow: 0 0 0 2px #A20D0D, 0 10px 26px rgba(162,13,13,0.26);
+    @keyframes offerShine {
+      0%, 62% { transform: translateX(-140%) skewX(-20deg); }
+      100%    { transform: translateX(260%) skewX(-20deg); }
+    }
+    .product-card.is-offer {
+      position: relative;
+      border-color: #A20D0D;
+      background: linear-gradient(180deg, #FFFFFF 55%, #FFF4EE 100%);
+      transform: translateY(-6px);
+      box-shadow: 0 0 0 2px #A20D0D, 0 10px 22px rgba(162,13,13,0.22);
+      animation: offerGlow 2.8s ease-in-out infinite;
+      z-index: 1;
+    }
+    .product-card.is-offer:hover { transform: translateY(-10px); }
+    .product-card.is-offer::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      width: 45%;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0) 100%);
+      animation: offerShine 4.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .offer-band { background: linear-gradient(90deg, #A20D0D 0%, #E0331B 50%, #A20D0D 100%); text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+    .offer-save { background: #FFE9A8; color: #6B3B00; }
+    @media (prefers-reduced-motion: reduce) {
+      .product-card.is-offer { animation: none; }
+      .product-card.is-offer::after { display: none; }
     }
 
     /* Subtle texture overlays */
@@ -2065,7 +2091,7 @@
                   class="relative block w-full aspect-square overflow-hidden bg-surface-container select-none rounded-t-lg">
             <img alt="${esc(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="${esc(imgSrc(p.image))}" loading="lazy" decoding="async" width="400" height="400">
             ${p.tag ? `<span class="absolute top-2 left-2 bg-slate-gray text-white font-body text-[9px] font-bold px-2 py-0.5 rounded-full uppercase leading-tight tracking-wide">${esc(p.tag)}</span>` : ""}
-            ${offer ? `<span class="absolute bottom-0 left-0 right-0 bg-primary text-white font-display text-sm sm:text-base tracking-wider uppercase text-center py-1">🔥 Oferta −${offerPct(p)}%</span>` : ""}
+            ${offer ? `<span class="offer-band absolute bottom-0 left-0 right-0 text-white font-display text-base sm:text-lg tracking-wider uppercase text-center py-1.5">🔥 Oferta −${offerPct(p)}%</span>` : ""}
           </button>
           <div class="p-3 sm:p-4 flex flex-col flex-grow gap-1.5 sm:gap-2 relative">
             <div class="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-lg ${['packs','ofertas'].includes(p.category) ? 'bg-primary' : p.category === 'pollo' ? 'bg-fresh-green' : 'bg-outline'}"></div>
@@ -2080,9 +2106,10 @@
 
             <div class="mt-auto pt-1 sm:pt-2 flex flex-col gap-2">
               <div class="flex items-baseline gap-1.5 flex-wrap">
-                ${priceHtml(p, 'text-xl sm:text-2xl', 'text-xs sm:text-sm')}
+                ${priceHtml(p, offer ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl', 'text-xs sm:text-sm')}
                 <span class="font-body text-[10px] text-secondary-light uppercase">/ ${esc(p.unit)}</span>
               </div>
+              ${offer ? `<span class="offer-save self-start font-body text-[11px] font-bold px-2 py-0.5 rounded-full">Ahorras ${formatCLP(p.price - basePrice(p))}</span>` : ''}
               ${tiersFor(p.id).length ? `<button type="button" data-act="open" data-id="${id}" class="self-start text-left text-[11px] font-bold text-fresh-green leading-tight">Por mayor desde ${formatCLP(Math.min(...tiersFor(p.id).map(t => t.price)))}</button>` : ''}
               <div data-action-for="${id}">
                 ${actionHtml(p.id)}
@@ -2129,6 +2156,7 @@
               ${priceHtml(p, 'text-4xl', 'text-lg')}
               <span class="font-body text-xs text-secondary uppercase">/ ${esc(p.unit)}</span>
             </div>
+            ${hasOffer(p) ? `<span class="offer-save self-start font-body text-xs font-bold px-2.5 py-1 rounded-full">Ahorras ${formatCLP(p.price - basePrice(p))} por ${esc(p.unit)}</span>` : ''}
             ${tiersFor(p.id).length ? `
             <div class="border border-outline rounded-lg overflow-hidden text-sm">
               <p class="bg-surface-container px-3 py-2 font-bold text-[11px] uppercase tracking-widest text-on-background">Precios por mayor</p>
